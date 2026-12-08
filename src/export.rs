@@ -15,9 +15,8 @@ use crate::story::{SHOT, StoryInfo};
 /// The folder beside `index.html` that holds the pictures.
 const PICTURES: &str = "pictures";
 
-/// What the playground's list and side columns take from a headless window's width, in
-/// points: Rune sizes the window, and a story asks for a stage.
-const COLUMNS: f32 = 466.0;
+/// Device pixels a point in every picture. The page shows pictures at their size in points.
+const SCALE: f32 = 2.0;
 
 /// The stage a centred story is photographed on when it names none: room enough that the
 /// crop to its content is all of it.
@@ -25,13 +24,16 @@ const ROOM: (f32, f32) = (1600.0, 1200.0);
 
 /// Light or dark, as Rune's `--theme` takes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Appearance {
+pub(crate) enum Appearance {
     Light,
     Dark,
 }
 
 impl Appearance {
-    pub fn name(self) -> &'static str {
+    /// Both, in the order the page shows them.
+    const ALL: [Self; 2] = [Self::Light, Self::Dark];
+
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Self::Light => "light",
             Self::Dark => "dark",
@@ -80,45 +82,38 @@ pub struct Report {
 
 type Progress = Box<dyn Fn(usize, usize) + Send + Sync>;
 
-/// Renders a storybook to a folder: a PNG for every story, variant and appearance, and an
-/// `index.html` that groups them as the playground does. The folder is self-contained, so it
+/// Renders a storybook to a folder: a PNG for every story and variant, light and dark at 2
+/// device pixels a point, and an `index.html` that groups them as the playground does. The folder is self-contained, so it
 /// can be opened from disk, zipped or served as it is.
 ///
 /// Each picture is one run of `program` with Rune's own flags, the same path as a
 /// `--snap` by hand:
 ///
 /// ```text
-/// program [args] --playground Controls/Button --variant 2 --theme dark --scale 2 \
-///         --crop storybook-shot --snap <out>/pictures/controls-button.2-disabled.dark.png
+/// program [args] --playground Controls/Button --variant 2 --stage 1600x1200 \
+///         --crop storybook-shot --theme dark --scale 2 \
+///         --snap <out>/pictures/controls-button.2-disabled.dark.png
 /// ```
 ///
-/// Pictures render in parallel, each in its own process, so one that crashes costs only
+/// Pictures render up to 8 at once, each in its own process, so one that crashes costs only
 /// itself. Files from an earlier export are overwritten by name and otherwise left alone.
 pub struct Export {
     program: PathBuf,
     args: Vec<OsString>,
     out: PathBuf,
     title: String,
-    appearances: Vec<Appearance>,
-    scale: f32,
-    jobs: usize,
     scenes: Vec<String>,
     progress: Option<Progress>,
 }
 
 impl Export {
-    /// An export of `program`'s stories into the folder `out`, made if missing: light and
-    /// dark, at 2 device pixels a point, up to 8 renders at once.
+    /// An export of `program`'s stories into the folder `out`, made if missing.
     pub fn new(program: impl Into<PathBuf>, out: impl Into<PathBuf>) -> Self {
-        let jobs = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
         Self {
             program: program.into(),
             args: Vec::new(),
             out: out.into(),
             title: "Storybook".to_owned(),
-            appearances: vec![Appearance::Light, Appearance::Dark],
-            scale: 2.0,
-            jobs,
             scenes: Vec::new(),
             progress: None,
         }
@@ -134,28 +129,6 @@ impl Export {
     /// The page's title.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
-        self
-    }
-
-    /// Which appearances to photograph, in the order the page shows them.
-    pub fn appearances(mut self, appearances: &[Appearance]) -> Self {
-        self.appearances = appearances.to_vec();
-        self
-    }
-
-    /// Device pixels a point, as `--scale`. The page shows pictures at their size in points.
-    pub fn scale(mut self, scale: f32) -> Self {
-        self.scale = if scale.is_finite() && scale > 0.0 {
-            scale
-        } else {
-            2.0
-        };
-        self
-    }
-
-    /// How many renders run at once.
-    pub fn jobs(mut self, jobs: usize) -> Self {
-        self.jobs = jobs.max(1);
         self
     }
 
@@ -189,8 +162,9 @@ impl Export {
         let results: Vec<OnceLock<Result<(u32, u32), String>>> =
             shots.iter().map(|_| OnceLock::new()).collect();
         let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let jobs = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
         std::thread::scope(|scope| {
-            for _ in 0..self.jobs.min(shots.len()) {
+            for _ in 0..jobs.min(shots.len()) {
                 scope.spawn(|| {
                     loop {
                         let at = next.fetch_add(1, Ordering::Relaxed);
@@ -239,7 +213,7 @@ impl Export {
     fn plan(&self, stories: &[StoryInfo]) -> (Page, Vec<Shot>) {
         let mut page = Page {
             title: self.title.clone(),
-            scale: self.scale,
+            scale: SCALE,
             groups: Vec::new(),
         };
         let mut shots = Vec::new();
@@ -268,7 +242,7 @@ impl Export {
             let mut cells = Vec::new();
             for variant in variants {
                 let mut pictures = Vec::new();
-                for &appearance in &self.appearances {
+                for appearance in Appearance::ALL {
                     let mut frames = Vec::new();
                     for (frame, &at) in times.iter().enumerate() {
                         let mut file = slug(story.path);
@@ -289,8 +263,8 @@ impl Export {
                         }
                         if let Some((width, height)) = story.size.or(story.cropped.then_some(ROOM))
                         {
-                            let size = format!("{}x{height}", width + COLUMNS);
-                            args.extend(["--size".into(), size.into()]);
+                            let stage = format!("{width}x{height}");
+                            args.extend(["--stage".into(), stage.into()]);
                         }
                         if story.cropped {
                             args.extend(["--crop".into(), SHOT.into()]);
@@ -329,7 +303,7 @@ impl Export {
         }
         for scene in &self.scenes {
             let mut pictures = Vec::new();
-            for &appearance in &self.appearances {
+            for appearance in Appearance::ALL {
                 let src = format!("{PICTURES}/scene.{}.{}.png", slug(scene), appearance.name());
                 let mut args = self.args.clone();
                 args.extend(["--scene".into(), scene.into()]);
@@ -366,7 +340,7 @@ impl Export {
     /// The flags every render ends with.
     fn finish(&self, args: &mut Vec<OsString>, appearance: Appearance, src: &str) {
         args.extend(["--theme".into(), appearance.name().into()]);
-        args.extend(["--scale".into(), self.scale.to_string().into()]);
+        args.extend(["--scale".into(), SCALE.to_string().into()]);
         args.extend(["--snap".into(), self.out.join(src).into_os_string()]);
     }
 

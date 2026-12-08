@@ -4,28 +4,29 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/danieljvdm/rune-storybook"
-description = "Stories for a Rune app's playground, declared once: a clock to pause, scrub and slow them, a still of every variant, and a static HTML index of the stills."
+description = "Stories for a Rune app's playground, declared once: a clock to scrub them, a still of every variant, and a static HTML index of the stills."
 # Rune is a git dependency, which crates.io doesn't take.
 publish = false
 
 [dependencies]
 # The same Rune as the app, or Cargo builds two and their types don't meet: use this crate at
 # a commit whose `rev` here is the app's. No features: those are the app's to choose.
-rune = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276", default-features = false }
+rune = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98", default-features = false }
 
 [dev-dependencies]
 # examples/gallery.rs is an app, so it takes Rune's defaults: its fonts and a GPU backend.
-rune = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
 
 # The crates Rune patches in its own workspace, for building this one on its own. A
 # dependency's `[patch]` never reaches the workspace that depends on it, so an app has these
 # already. Bump the rev with the one above.
 [patch.crates-io]
-winit = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-parley_engine = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-naga = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_macos = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_windows = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_atspi_common = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "554c6fd612efe7aaf74118b2cc256e5b63cd0b98" }

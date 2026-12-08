@@ -57,7 +57,7 @@ struct Pulse {
 
 fn pulse(p: &Pulse, cx: &mut Cx<Pulse>) -> El {
     let dark = cx.system_dark();
-    // Drawn from the story's clock, so the panel's scrubber moves it and the export can
+    // Drawn from the story's clock, so the scrubber moves it and the export can
     // photograph it at any time.
     let turn = p.clock.now() / SPAN * std::f64::consts::TAU;
     row()
