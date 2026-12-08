@@ -3,7 +3,7 @@ name: Rust
 on: [push, pull_request, workflow_dispatch]
 jobs:
   check:
-    # Linux, like Rune's own check job: its defaults build there with nothing to install.
+    # Linux, like Rune's own check job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,7 +12,9 @@ jobs:
       - run: rustc --version && cargo clippy --version
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
-      # The examples in the documentation.
+      # The examples in the documentation. Checking Rune needs nothing installed; linking it
+      # needs xkbcommon.
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
       - run: cargo test --doc --locked
       - run: cargo doc --no-deps --locked
         env:
