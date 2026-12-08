@@ -3,9 +3,8 @@ name: Rust
 on: [push, pull_request, workflow_dispatch]
 jobs:
   check:
-    # Rune's defaults, which the example builds with, link a platform's windowing and GPU
-    # libraries; macOS has them without a setup step.
-    runs-on: macos-latest
+    # Linux, like Rune's own check job: its defaults build there with nothing to install.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # Reads the checked-in toolchain and includes Cargo dependency/build caching.
