@@ -14,7 +14,6 @@ type Init<P> = Box<dyn Fn() -> P>;
 type View<P> = Box<dyn Fn(&P, &mut Cx<P>) -> El>;
 type Apply<P> = Box<dyn Fn(&mut P)>;
 type Poll<P> = Box<dyn Fn(&mut P, f64, &mut Tx) -> bool>;
-type With<P> = Box<dyn FnOnce(rune::Story<P>) -> rune::Story<P>>;
 
 /// Where a story keeps its [`Clock`].
 struct ClockAt<P> {
@@ -75,13 +74,11 @@ pub struct Story<P: 'static> {
     init: Init<P>,
     view: View<P>,
     variants: Vec<(&'static str, Apply<P>)>,
-    side: Option<View<P>>,
     poll: Option<Poll<P>>,
     clock: Option<ClockAt<P>>,
     motion: Option<Motion>,
     stage: Stage,
     size: Option<(f32, f32)>,
-    with: Vec<With<P>>,
 }
 
 impl<P: 'static> Story<P> {
@@ -96,13 +93,11 @@ impl<P: 'static> Story<P> {
             init: Box::new(init),
             view: Box::new(view),
             variants: Vec::new(),
-            side: None,
             poll: None,
             clock: None,
             motion: None,
             stage: Stage::Center,
             size: None,
-            with: Vec::new(),
         }
     }
 
@@ -111,13 +106,6 @@ impl<P: 'static> Story<P> {
     /// with variants opens on its first.
     pub fn variant(mut self, name: &'static str, apply: impl Fn(&mut P) + 'static) -> Self {
         self.variants.push((name, Box::new(apply)));
-        self
-    }
-
-    /// The story's own controls beside the stage, drawn from and acting on its state: its
-    /// arguments' switches and fields. They sit under the clock's panel when it has one.
-    pub fn side(mut self, view: impl Fn(&P, &mut Cx<P>) -> El + 'static) -> Self {
-        self.side = Some(Box::new(view));
         self
     }
 
@@ -130,10 +118,9 @@ impl<P: 'static> Story<P> {
 
     /// Where the state keeps its [`Clock`]: `.clock(|p| &p.clock, |p| &mut p.clock)`.
     ///
-    /// The story then advances that clock every frame, keeps frames coming while it plays,
-    /// runs the view's own Rune animations at its rate (stopped while paused), and shows its
-    /// panel at the top of the side column. With [`Story::motion`], story time loops over the
-    /// motion's span.
+    /// The story then advances that clock every frame on Rune's animation time, so the
+    /// playground's time controls pause, step and slow it, and shows its scrubber in the side
+    /// column. With [`Story::motion`], story time loops over the motion's span.
     pub fn clock(mut self, get: fn(&P) -> &Clock, get_mut: fn(&mut P) -> &mut Clock) -> Self {
         self.clock = Some(ClockAt { get, get_mut });
         self
@@ -168,27 +155,17 @@ impl<P: 'static> Story<P> {
         self
     }
 
-    /// Everything else a [`rune::Story`] can do: triggers, `side_keys`, an overlay's frame.
-    /// `f` gets the story as built from this one, so a `side` or `poll` set here replaces
-    /// this story's, its clock's panel and ticking included.
-    pub fn with(mut self, f: impl FnOnce(rune::Story<P>) -> rune::Story<P> + 'static) -> Self {
-        self.with.push(Box::new(f));
-        self
-    }
-
     fn build(self) -> (rune::Story<P>, StoryInfo) {
         let Self {
             path,
             init,
             view,
             variants,
-            side,
             poll,
             clock,
             motion,
             stage,
             size,
-            with,
         } = self;
         let centred = stage == Stage::Center;
         let info = StoryInfo {
@@ -201,10 +178,7 @@ impl<P: 'static> Story<P> {
         let span = motion.map(|motion| motion.seconds);
 
         let mut story = rune::Story::new(path, init, move |p: &P, cx: &mut Cx<P>| {
-            let mut root = view(p, cx);
-            if let Some(at) = clock {
-                root = root.time_scale((at.get)(p).time_scale());
-            }
+            let root = view(p, cx);
             if centred {
                 col()
                     .w_full()
@@ -219,17 +193,9 @@ impl<P: 'static> Story<P> {
         for (name, apply) in variants {
             story = story.variant(name, apply);
         }
-        if clock.is_some() || side.is_some() {
+        if let Some(at) = clock {
             story = story.side(move |p: &P, cx: &mut Cx<P>| {
-                let mut column = col().w_full().gap(12.0);
-                if let Some(at) = clock {
-                    let dark = cx.system_dark();
-                    column = column.child(clock::panel((at.get)(p), at.get_mut, span, dark));
-                }
-                if let Some(side) = &side {
-                    column = column.child(side(p, cx));
-                }
-                column
+                clock::panel((at.get)(p), at.get_mut, span, cx.system_dark())
             });
         }
         if clock.is_some() || poll.is_some() {
@@ -237,24 +203,20 @@ impl<P: 'static> Story<P> {
                 let mut changed = false;
                 if let Some(at) = clock {
                     let clock = (at.get_mut)(p);
-                    changed |= clock.tick(window);
+                    changed |= clock.tick(tx.t());
                     if let Some(span) = span
                         && clock.now() >= span
                     {
                         clock.seek(clock.now() % span);
                     }
-                    if clock.playing() {
-                        tx.wake_after(Duration::ZERO);
-                    }
+                    // Paused too: only a later poll can see Rune's time move again.
+                    tx.wake_after(Duration::ZERO);
                 }
                 if let Some(poll) = &poll {
                     changed |= poll(p, window, tx);
                 }
                 changed
             });
-        }
-        for f in with {
-            story = f(story);
         }
         (story, info)
     }

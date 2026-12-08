@@ -5,10 +5,10 @@ Stories for a [Rune](https://github.com/anomalyco/rune) app, declared once and u
 Rune already has the gallery. `App::playground` lists stories by group, shows one on a stage in light or dark, and renders it headless with `--playground NAME --snap out.png`. This crate adds what a design system needs on top of that:
 
 - `Story`: a playground story that also says how to photograph it, with a still per variant and, for motion, frames over a span of time.
-- `Clock`: a story's own time, with a panel beside the stage to pause it, scrub it and slow it down.
+- `Clock`: a story's own time. The playground's time controls pause it, step it and slow it, and a scrubber beside the stage moves it by hand.
 - `Export`: renders every story, variant and appearance through the app's own headless path, and writes an `index.html` over the pictures.
 
-![The storybook in the app's window, with a story's clock beside the stage](docs/gallery.png)
+![The storybook in the app's window, with a story's scrubber beside the stage](docs/gallery.png)
 
 ![The exported page](docs/export.png)
 
@@ -19,7 +19,9 @@ Rune already has the gallery. `App::playground` lists stories by group, shows on
 rune-storybook = { git = "https://github.com/danieljvdm/rune-storybook", rev = "..." }
 ```
 
-Pick a commit of this crate whose Rune `rev`, in its `Cargo.toml`, is the one your app builds with. Cargo treats two revisions of Rune as two crates, and a `Playground` from one does not fit an `App` from the other.
+Pick a commit of this crate whose Rune `rev`, in its [`Cargo.toml`](Cargo.toml), is the one your app builds with. Cargo treats two revisions of Rune as two crates, and a `Playground` from one does not fit an `App` from the other. `main` follows Rune's `dev`; `git log -S <your Rune rev> -- Cargo.toml` finds the commit for an earlier one.
+
+It is not on crates.io, because Rune is not: a published crate can't depend on a git revision.
 
 ```rust
 fn book() -> Storybook<Demo> {
@@ -31,7 +33,7 @@ fn book() -> Storybook<Demo> {
         )
         .story(
             Story::new("Status/Pulse", || Pulse { clock: Clock::new() }, pulse)
-                .clock(|p| &p.clock, |p| &mut p.clock) // pause, scrub and slow it beside the stage
+                .clock(|p| &p.clock, |p| &mut p.clock) // a scrubber beside the stage
                 .motion(1.6, 8),                       // exported as 8 frames over 1.6 s
         )
 }
@@ -61,9 +63,9 @@ The exported folder is self-contained: open it from disk, zip it or serve it as 
 
 ## Limits
 
-- The clock moves what a view draws from `Clock::now`. Rune's own animations (springs, transitions, loops) follow its pause and its rate, but can't be scrubbed back.
-- Each picture is its own process, eight at a time by default, so one that crashes costs only itself and an export's time grows with its picture count.
-- The export sizes a stage by sizing the window, from the width the playground's columns have when it opens. An app that changes those widths gets a stage that much off.
+- The scrubber moves what a view draws from `Clock::now`. Rune's own animations (springs, transitions, loops) pause, step and slow with the clock, but can't be scrubbed.
+- A `Story` takes variants, a poll, a clock and a stage. The rest of a `rune::Story` (its side controls, triggers and overlay frame) isn't passed through.
+- Pictures are light and dark at 2 device pixels a point. Each is its own process, up to eight at once, so one that crashes costs only itself and an export's time grows with its picture count.
 - Motion is a loop of stills, not a video.
 
 The crate's own documentation (`cargo doc --open`) has the rest.

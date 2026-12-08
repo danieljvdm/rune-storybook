@@ -8,8 +8,9 @@
 //!
 //! - [`Story`]: a playground story that also says how to photograph it, with a still per
 //!   variant and, for motion, frames over a span of time.
-//! - [`Clock`]: a story's own time, with a panel beside the stage to pause it, scrub it and
-//!   slow it down, so an animation can be stopped on any frame.
+//! - [`Clock`]: a story's own time. The playground's time controls pause it, step it and slow
+//!   it, and a scrubber beside the stage moves it by hand, so an animation can be stopped on
+//!   any frame.
 //! - [`Export`]: renders every story, variant and appearance through the app's own headless
 //!   path, one process a picture, and writes `index.html` over the pictures.
 //!
@@ -20,7 +21,7 @@
 //! struct Badge { clock: Clock, count: u32 }
 //!
 //! fn badge(b: &Badge, _: &mut Cx<Badge>) -> El {
-//!     // Drawn from the story's clock, so the panel's scrubber moves it.
+//!     // Drawn from the story's clock, so the scrubber moves it.
 //!     let pulse = (b.clock.now() * 2.0).sin().abs() as f32;
 //!     el().padding(8.0).layer_opacity(0.4 + 0.6 * pulse).child(text(b.count.to_string()))
 //! }
@@ -59,19 +60,22 @@
 //! - **Its theme.** A story's view reads the stage's appearance from
 //!   [`Cx::system_dark`](rune::Cx::system_dark) and paints its own background.
 //! - **Its compositor's eye, if it has one.** A [`Compositor`](rune::Compositor) draws from
-//!   the window's state. While a story shows, the state to draw from is the stage's:
-//!   [`Runtime::playground_state`](rune::Runtime::playground_state).
+//!   the window's state and appearance. While a story shows, the ones to draw from are the
+//!   stage's: [`Runtime::playground_state`](rune::Runtime::playground_state) and
+//!   [`Runtime::playground_env`](rune::Runtime::playground_env).
 //! - **A GPU.** Each picture is a real render.
 //!
 //! # Limits
 //!
-//! - The clock moves what a view draws from [`Clock::now`]. Rune's own animations (springs,
-//!   transitions, loops) follow its pause and its rate, but can't be scrubbed back.
+//! - The scrubber moves what a view draws from [`Clock::now`]. Rune's own animations (springs,
+//!   transitions, loops) pause, step and slow with the clock, but can't be scrubbed.
+//! - A [`Story`] takes variants, a poll, a clock and a stage. The rest of a
+//!   [`rune::Story`] (its side controls, triggers and overlay frame) isn't passed through.
+//! - Pictures are light and dark at 2 device pixels a point, each from its own process, up to
+//!   8 at once.
 //! - A story on the default [`Stage::Center`](rune::Stage::Center) is cropped to its content.
 //!   A [`Stage::Scroll`](rune::Stage::Scroll) or [`Stage::Fill`](rune::Stage::Fill) story is
 //!   photographed as the stage shows it: set [`Story::size`] to make the stage large enough.
-//! - The export sizes a stage by sizing the window, from the width the playground's columns
-//!   have when it opens. An app that changes those widths gets a stage that much off.
 //! - Motion is a loop of stills, not a video, and needs no encoder.
 
 mod clock;
@@ -80,5 +84,5 @@ mod html;
 mod story;
 
 pub use clock::Clock;
-pub use export::{Appearance, Export, ExportError, Failure, Report};
+pub use export::{Export, ExportError, Failure, Report};
 pub use story::{Motion, Story, StoryInfo, Storybook};

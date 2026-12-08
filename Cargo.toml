@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/danieljvdm/rune-storybook"
-description = "Stories for a Rune app's playground, declared once: a clock to pause, scrub and slow them, a still of every variant, and a static HTML index of the stills."
+description = "Stories for a Rune app's playground, declared once: a clock to scrub them, a still of every variant, and a static HTML index of the stills."
 # Rune is a git dependency, which crates.io doesn't take.
 publish = false
 
