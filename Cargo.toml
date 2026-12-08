@@ -22,7 +22,10 @@ rune = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5
 # already. Bump the rev with the one above.
 [patch.crates-io]
 winit = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 parley_engine = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 wgpu-hal = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 naga = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 accesskit_macos = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune.git", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
