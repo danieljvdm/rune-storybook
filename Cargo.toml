@@ -10,8 +10,9 @@ publish = false
 
 [dependencies]
 # The same Rune as the app, or Cargo builds two and their types don't meet: use this crate at
-# a commit whose `rev` here is the app's. No features: those are the app's to choose.
-rune = { git = "https://github.com/anomalyco/rune", rev = "75f4a054a548f9cc2bc2f04e1db13b68b4538c6e", default-features = false }
+# a commit whose `rev` here is the app's. Only `devtools` (playground and headless snapshots) is
+# enabled here; fonts and GPU backends stay the app's to choose.
+rune = { git = "https://github.com/anomalyco/rune", rev = "75f4a054a548f9cc2bc2f04e1db13b68b4538c6e", default-features = false, features = ["devtools"] }
 
 [dev-dependencies]
 # examples/gallery.rs is an app, so it takes Rune's defaults: its fonts and a GPU backend.
